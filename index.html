@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Клавиатурный Аниматор PRO</title><style>
+*{box-sizing:border-box;user-select:none}body{margin:0;font-family:'Segoe UI',sans-serif;background:#121212;color:#fff;display:flex;height:100vh;overflow:hidden}
+#sidebar{width:320px;background:#1e1e1e;border-right:1px solid #333;display:flex;flex-direction:column;padding:12px;gap:10px;z-index:20;overflow-y:auto}
+h2{margin:0;font-size:16px;color:#00e5ff;display:flex;justify-content:space-between;align-items:center}
+.btn{background:#2c2c2c;color:#fff;border:1px solid #444;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:12px;text-align:center;transition:.15s}
+.btn:hover{background:#3a3a3a;border-color:#00e5ff}.btn-primary{background:#00b8d4;color:#000;font-weight:700;border:none}.btn-primary:hover{background:#00e5ff}
+.btn-green{background:#2e7d32;border:none;font-weight:700}.btn-green:hover{background:#388e3c}.btn-danger{background:#c62828;border:none}
+.row-btns{display:flex;gap:6px}.row-btns>*{flex:1}
+#layers-list{flex:1;min-height:110px;overflow-y:auto;border:1px solid #333;border-radius:5px;padding:6px;background:#141414}
+.layer-item{display:flex;align-items:center;justify-content:space-between;background:#242424;padding:6px;border-radius:4px;margin-bottom:5px;border:1px solid transparent;cursor:pointer}
+.layer-item.active{border-color:#00e5ff;background:#26353a}.layer-info{display:flex;align-items:center;gap:6px;overflow:hidden}
+.layer-thumb{width:28px;height:28px;object-fit:contain;background:#000;border-radius:3px}
+.layer-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:105px}
+.grid-toggle{font-size:11px;background:#333;padding:3px 6px;border-radius:4px;color:#00e5ff;display:flex;align-items:center;gap:3px}
+#controls{background:#242424;padding:8px;border-radius:5px}.ctrl-row{margin-bottom:6px;font-size:11px;color:#bbb}
+.ctrl-row label{display:flex;justify-content:space-between}.ctrl-row input[type=range]{width:100%;accent-color:#00e5ff;margin:2px 0}
+#main-area{flex:1;display:flex;flex-direction:column;background:#0a0a0a;overflow:hidden}
+#workspace{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background-image:radial-gradient(#222 1px,transparent 1px);background-size:20px 20px;overflow:hidden}
+#stage{width:960px;height:540px;position:relative;overflow:hidden;border:2px solid #333;background-color:#1a1a1a;background-size:cover;background-position:center;box-shadow:0 0 30px rgba(0,0,0,.9)}
+#stage.transparent-bg{background-color:#222;background-image:linear-gradient(45deg,#2d2d2d 25%,transparent 25%),linear-gradient(-45deg,#2d2d2d 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2d2d2d 75%),linear-gradient(-45deg,transparent 75%,#2d2d2d 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.stage-obj{position:absolute;top:0;left:0;cursor:grab;transform-origin:center center;transition:left .12s ease-out,top .12s ease-out;max-width:450px;max-height:450px}
+.stage-obj.dragging{transition:none;cursor:grabbing}.stage-obj.selected{outline:2px dashed #00e5ff}
+#keyboard-grid{position:absolute;inset:0;display:none;flex-direction:column;padding:12px;gap:6px;pointer-events:none;z-index:15;background:rgba(0,229,255,.03)}
+.kb-row{display:flex;gap:6px;flex:1}.kb-key{flex:1;border:1px dashed rgba(0,229,255,.35);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:rgba(0,229,255,.45);transition:.1s}
+.kb-key.highlight{background:rgba(0,229,255,.35);color:#fff;border-color:#00e5ff;transform:scale(.95)}
+#timeline-bar{height:115px;background:#181818;border-top:1px solid #333;display:flex;align-items:center;padding:8px 12px;gap:10px}
+#player-controls{display:flex;flex-direction:column;gap:5px;min-width:155px}
+#frames-strip{flex:1;display:flex;gap:8px;overflow-x:auto;height:100%;align-items:center;padding:4px;background:#111;border-radius:5px;border:1px solid #2a2a2a}
+.frame-thumb-box{position:relative;height:82px;aspect-ratio:16/9;border:1px solid #444;border-radius:4px;overflow:hidden;flex-shrink:0;background:#000}
+.frame-thumb-box img{width:100%;height:100%;object-fit:contain}
+.frame-num{position:absolute;bottom:2px;left:4px;background:rgba(0,0,0,.75);font-size:10px;padding:1px 4px;border-radius:3px;color:#00e5ff}
+.frame-del{position:absolute;top:2px;right:2px;background:rgba(200,0,0,.8);color:#fff;border:none;border-radius:3px;font-size:10px;cursor:pointer;padding:1px 4px}
+#preview-modal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:100;gap:15px}
+#preview-img{width:800px;height:450px;border:2px solid #00e5ff;background:#1a1a1a;object-fit:contain}
+</style></head><body>
+<div id="sidebar">
+<h2>🎬 Аниматор PRO <span id="frame-badge" style="font-size:12px;">Кадр #1</span></h2>
+<div class="row-btns">
+<label class="btn btn-primary">➕ Добавить фото / JPG <input type="file" id="file-input" accept=".jpg,.jpeg,.webp,.gif,image/*" multiple hidden></label>
+<label class="btn">🖼️ Фон <input type="file" id="bg-input" accept=".jpg,.jpeg,.webp,.gif,image/*" hidden></label>
+</div>
+<div class="row-btns" style="align-items:center;font-size:12px;">
+<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="chk-transparent"> Прозрачный фон</label>
+<button class="btn" id="btn-clear-bg" style="padding:4px;">Убрать фон</button>
+</div>
+<div id="layers-list"></div>
+<div id="controls" style="opacity:.4;pointer-events:none;">
+<div class="ctrl-row"><label>Масштаб: <span id="val-scale">100%</span></label><input type="range" id="ctrl-scale" min="10" max="300" value="100"></div>
+<div class="ctrl-row"><label>Поворот: <span id="val-rotate">0°</span></label><input type="range" id="ctrl-rotate" min="-180" max="180" value="0"></div>
+<div class="row-btns" style="margin-bottom:6px;">
+<button class="btn" id="btn-flip-h">↔️ Зеркало X</button><button class="btn" id="btn-flip-v">↕️ Зеркало Y</button><button class="btn" id="btn-clone">👯 Копия</button>
+</div>
+<div class="row-btns"><button class="btn" id="btn-front">⬆️ Вверх</button><button class="btn btn-danger" id="btn-delete">🗑️ Удалить</button></div>
+</div>
+<button class="btn btn-primary" id="btn-save-frame" style="padding:10px;font-size:13px;">📸 Снять КАДР (на флешку + в ленту)</button>
+<div class="row-btns">
+<button class="btn" id="btn-save-project">💾 Сохранить (.json)</button>
+<label class="btn">📂 Открыть (.json) <input type="file" id="load-project-input" accept=".json" hidden></label>
+</div></div>
+<div id="main-area">
+<div id="workspace"><div id="stage"><div id="keyboard-grid"></div></div></div>
+<div id="timeline-bar">
+<div id="player-controls">
+<button class="btn btn-green" id="btn-play">▶️ Смотреть мультик</button>
+<button class="btn" id="btn-export-video">🎬 Скачать видео (.webm)</button>
+<div style="font-size:11px;color:#aaa;display:flex;justify-content:space-between;">
+<span>Скорость (FPS):</span><input type="number" id="fps-input" value="6" min="1" max="30" style="width:42px;background:#222;color:#fff;border:1px solid #444;border-radius:3px;">
+</div></div>
+<div id="frames-strip"><span style="color:#555;font-size:12px;margin:auto;">Здесь появятся снятые кадры...</span></div>
+</div></div>
+<div id="preview-modal"><img id="preview-img" src=""><button class="btn btn-danger" id="btn-close-preview" style="width:200px;">⏹️ Закрыть плеер</button></div>
+<script>
+const stage=document.getElementById('stage'),layersList=document.getElementById('layers-list'),kbGrid=document.getElementById('keyboard-grid'),controls=document.getElementById('controls'),framesStrip=document.getElementById('frames-strip');
+let objects=[],capturedFrames=[],selectedId=null,frameCount=1,bgImageSrc=null,playInterval=null;
+const rows=[['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х','Ъ'],['Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э'],['Я','Ч','С','М','И','Т','Ь','Б','Ю']];
+const codeToRus={'KeyQ':'Й','KeyW':'Ц','KeyE':'У','KeyR':'К','KeyT':'Е','KeyY':'Н','KeyU':'Г','KeyI':'Ш','KeyO':'Щ','KeyP':'З','BracketLeft':'Х','BracketRight':'Ъ','KeyA':'Ф','KeyS':'Ы','KeyD':'В','KeyF':'А','KeyG':'П','KeyH':'Р','KeyJ':'О','KeyK':'Л','KeyL':'Д','Semicolon':'Ж','Quote':'Э','KeyZ':'Я','KeyX':'Ч','KeyC':'С','KeyV':'М','KeyB':'И','KeyN':'Т','KeyM':'Ь','Comma':'Б','Period':'Ю'};
+const keyElements={};
+rows.forEach((row,rIdx)=>{const d=document.createElement('div');d.className='kb-row';if(rIdx===1)d.style.padding='0 25px';if(rIdx===2)d.style.padding='0 60px';row.forEach(l=>{const k=document.createElement('div');k.className='kb-key';k.textContent=l;d.appendChild(k);keyElements[l]=k});kbGrid.appendChild(d)});
+document.getElementById('file-input').addEventListener('change',e=>{Array.from(e.target.files).forEach(f=>{const r=new FileReader();r.onload=ev=>createObject(ev.target.result,f.name);r.readAsDataURL(f)});e.target.value=''});
+document.getElementById('bg-input').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{bgImageSrc=ev.target.result;stage.style.backgroundImage=`url(${bgImageSrc})`;document.getElementById('chk-transparent').checked=false;stage.classList.remove('transparent-bg')};r.readAsDataURL(f);e.target.value=''});
+document.getElementById('chk-transparent').addEventListener('change',e=>{if(e.target.checked){bgImageSrc=null;stage.style.backgroundImage='';stage.classList.add('transparent-bg')}else stage.classList.remove('transparent-bg')});
+document.getElementById('btn-clear-bg').addEventListener('click',()=>{bgImageSrc=null;stage.style.backgroundImage='';stage.classList.remove('transparent-bg');document.getElementById('chk-transparent').checked=false});
+function createObject(src,name,props=null){
+  const id='obj_'+Date.now()+'_'+Math.floor(Math.random()*1e4),img=document.createElement('img');
+  img.src=src;img.className='stage-obj';img.draggable=false;
+  const obj=props?{...props}:{id,name,src,x:480,y:270,scale:1,rotate:0,flipH:1,flipV:1,gridEnabled:false};
+  obj.id=id;obj.el=img;img.onload=()=>updateTransform(obj);
+  stage.insertBefore(img,kbGrid);objects.push(obj);updateTransform(obj);
+  img.addEventListener('mousedown',e=>{
+    e.stopPropagation();selectObject(id);img.classList.add('dragging');
+    let sx=e.clientX,sy=e.clientY,ox=obj.x,oy=obj.y;
+    const onMove=ev=>{obj.x=ox+(ev.clientX-sx);obj.y=oy+(ev.clientY-sy);updateTransform(obj)};
+    const onUp=()=>{img.classList.remove('dragging');window.removeEventListener('mousemove',onMove);window.removeEventListener('mouseup',onUp)};
+    window.addEventListener('mousemove',onMove);window.addEventListener('mouseup',onUp);
+  });
+  selectObject(id);
+}
+function updateTransform(o){o.el.style.left=o.x+'px';o.el.style.top=o.y+'px';o.el.style.transform=`translate(-50%,-50%) scale(${o.scale*o.flipH},${o.scale*o.flipV}) rotate(${o.rotate}deg)`}
+function selectObject(id){
+  selectedId=id;objects.forEach(o=>o.el.classList.toggle('selected',o.id===id));
+  const a=objects.find(o=>o.id===id);
+  if(a){controls.style.opacity='1';controls.style.pointerEvents='auto';document.getElementById('ctrl-scale').value=Math.round(a.scale*100);document.getElementById('val-scale').textContent=Math.round(a.scale*100)+'%';document.getElementById('ctrl-rotate').value=a.rotate;document.getElementById('val-rotate').textContent=a.rotate+'°';kbGrid.style.display=a.gridEnabled?'flex':'none'}
+  else{controls.style.opacity='.4';controls.style.pointerEvents='none';kbGrid.style.display='none'}
+  renderLayers();
+}
+stage.addEventListener('mousedown',()=>selectObject(null));
+function renderLayers(){
+  if(!objects.length){layersList.innerHTML='<div style="color:#666;font-size:11px;text-align:center;margin-top:15px;">Загрузи картинки.<br>Поставь <b>⌨️ Сетка</b> для телепорта!</div>';return}
+  layersList.innerHTML='';
+  [...objects].reverse().forEach(o=>{
+    const item=document.createElement('div');item.className='layer-item'+(o.id===selectedId?' active':'');
+    item.innerHTML=`<div class="layer-info"><img src="${o.src}" class="layer-thumb"><span class="layer-name">${o.name}</span></div>`;
+    const t=document.createElement('label');t.className='grid-toggle';
+    const c=document.createElement('input');c.type='checkbox';c.checked=o.gridEnabled;
+    c.onchange=e=>{e.stopPropagation();o.gridEnabled=c.checked;selectObject(o.id)};
+    t.onclick=e=>e.stopPropagation();t.append(c,' ⌨️ Сетка');item.appendChild(t);
+    item.onclick=()=>selectObject(o.id);layersList.appendChild(item);
+  });
+}
+document.getElementById('ctrl-scale').oninput=e=>{const o=objects.find(x=>x.id===selectedId);if(o){o.scale=e.target.value/100;document.getElementById('val-scale').textContent=e.target.value+'%';updateTransform(o)}};
+document.getElementById('ctrl-rotate').oninput=e=>{const o=objects.find(x=>x.id===selectedId);if(o){o.rotate=parseInt(e.target.value);document.getElementById('val-rotate').textContent=o.rotate+'°';updateTransform(o)}};
+document.getElementById('btn-flip-h').onclick=()=>{const o=objects.find(x=>x.id===selectedId);if(o){o.flipH*=-1;updateTransform(o)}};
+document.getElementById('btn-flip-v').onclick=()=>{const o=objects.find(x=>x.id===selectedId);if(o){o.flipV*=-1;updateTransform(o)}};
+document.getElementById('btn-clone').onclick=()=>{const o=objects.find(x=>x.id===selectedId);if(o)createObject(o.src,o.name+' (копия)',{...o,x:o.x+35,y:o.y+35})};
+document.getElementById('btn-front').onclick=()=>{const i=objects.findIndex(x=>x.id===selectedId);if(i>-1){const[o]=objects.splice(i,1);objects.push(o);stage.insertBefore(o.el,kbGrid);renderLayers()}};
+document.getElementById('btn-delete').onclick=()=>{const i=objects.findIndex(x=>x.id===selectedId);if(i>-1){objects[i].el.remove();objects.splice(i,1);selectObject(objects.length?objects[objects.length-1].id:null)}};
+window.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;const o=objects.find(x=>x.id===selectedId);if(!o||!o.gridEnabled)return;
+  const l=codeToRus[e.code];if(!l||!keyElements[l])return;
+  const sr=stage.getBoundingClientRect(),kr=keyElements[l].getBoundingClientRect();
+  o.x=(kr.left-sr.left)+(kr.width/2);o.y=(kr.top-sr.top)+(kr.height/2);updateTransform(o);
+  keyElements[l].classList.add('highlight');setTimeout(()=>keyElements[l].classList.remove('highlight'),180);
+});
+document.getElementById('btn-save-frame').onclick=async()=>{
+  const c=document.createElement('canvas');c.width=960;c.height=540;const ctx=c.getContext('2d');
+  if(!document.getElementById('chk-transparent').checked){
+    ctx.fillStyle='#1a1a1a';ctx.fillRect(0,0,960,540);
+    if(bgImageSrc){const bg=new Image();bg.src=bgImageSrc;await new Promise(r=>bg.onload=r);ctx.drawImage(bg,0,0,960,540)}
+  }
+  objects.forEach(o=>{
+    const w=o.el.offsetWidth,h=o.el.offsetHeight;if(!w||!h)return;
+    ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.scale*o.flipH,o.scale*o.flipV);ctx.rotate((o.rotate*Math.PI)/180);
+    ctx.drawImage(o.el,-w/2,-h/2,w,h);ctx.restore();
+  });
+  const url=c.toDataURL('image/png'),a=document.createElement('a');
+  a.download=`kadr_${String(frameCount).padStart(3,'0')}.png`;a.href=url;a.click();
+  capturedFrames.push(url);renderTimeline();frameCount++;document.getElementById('frame-badge').textContent=`Кадр #${frameCount}`;
+};
+function renderTimeline(){
+  if(!capturedFrames.length){framesStrip.innerHTML='<span style="color:#555;font-size:12px;margin:auto;">Здесь появятся снятые кадры...</span>';return}
+  framesStrip.innerHTML='';
+  capturedFrames.forEach((src,i)=>{
+    const b=document.createElement('div');b.className='frame-thumb-box';b.innerHTML=`<img src="${src}"><span class="frame-num">#${i+1}</span>`;
+    const d=document.createElement('button');d.className='frame-del';d.textContent='×';d.onclick=()=>{capturedFrames.splice(i,1);renderTimeline()};
+    b.appendChild(d);framesStrip.appendChild(b);
+  });framesStrip.scrollLeft=framesStrip.scrollWidth;
+}
+document.getElementById('btn-play').onclick=()=>{
+  if(!capturedFrames.length)return alert('Сначала сними хотя бы 2 кадра!');
+  const m=document.getElementById('preview-modal'),p=document.getElementById('preview-img'),fps=Math.max(1,parseInt(document.getElementById('fps-input').value)||6);
+  m.style.display='flex';let idx=0;p.src=capturedFrames[0];
+  playInterval=setInterval(()=>{idx=(idx+1)%capturedFrames.length;p.src=capturedFrames[idx]},1000/fps);
+};
+document.getElementById('btn-close-preview').onclick=()=>{clearInterval(playInterval);document.getElementById('preview-modal').style.display='none'};
+document.getElementById('btn-export-video').onclick=async()=>{
+  if(!capturedFrames.length)return alert('Сначала сними кадры для видео!');
+  const fps=Math.max(1,parseInt(document.getElementById('fps-input').value)||6),c=document.createElement('canvas');c.width=960;c.height=540;
+  const ctx=c.getContext('2d'),rec=new MediaRecorder(c.captureStream(fps),{mimeType:'video/webm'}),ch=[];
+  rec.ondataavailable=e=>{if(e.data.size>0)ch.push(e.data)};
+  rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='multik_gotov.webm';a.click()};
+  rec.start();
+  for(const src of capturedFrames){
+    const img=new Image();img.src=src;await new Promise(r=>img.onload=r);
+    ctx.fillStyle='#1a1a1a';ctx.fillRect(0,0,960,540);ctx.drawImage(img,0,0,960,540);await new Promise(r=>setTimeout(r,1000/fps));
+  }rec.stop();
+};
+document.getElementById('btn-save-project').onclick=()=>{
+  const data={frameCount,bgImageSrc,objects:objects.map(({name,src,x,y,scale,rotate,flipH,flipV,gridEnabled})=>({name,src,x,y,scale,rotate,flipH,flipV,gridEnabled}))};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download=`scena_${String(frameCount).padStart(3,'0')}.json`;a.click();
+};
+document.getElementById('load-project-input').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=ev=>{
+    const data=JSON.parse(ev.target.result);objects.forEach(o=>o.el.remove());objects=[];
+    frameCount=data.frameCount||1;bgImageSrc=data.bgImageSrc||null;stage.style.backgroundImage=bgImageSrc?`url(${bgImageSrc})`:'';
+    document.getElementById('frame-badge').textContent=`Кадр #${frameCount}`;data.objects.forEach(o=>createObject(o.src,o.name,o));
+  };r.readAsText(f);e.target.value='';
+};
+renderLayers();
+</script></body></html>
+
